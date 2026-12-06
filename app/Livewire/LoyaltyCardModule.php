@@ -19,6 +19,8 @@ class LoyaltyCardModule extends Component
 
     public string $activeTab = 'overview';
 
+    public string $searchCard = '';
+
     public string $actionMessage = '';
 
     public string $customerId = '';
@@ -226,6 +228,7 @@ class LoyaltyCardModule extends Component
 
     public function render(): View
     {
+        $searchCard = trim($this->searchCard);
         $viewData = ['activeTab' => $this->activeTab];
 
         if ($this->activeTab === 'overview') {
@@ -241,6 +244,14 @@ class LoyaltyCardModule extends Component
                 'cards' => DB::table(self::CARD_TABLE)
                     ->join(self::CUSTOMER_TABLE, 'customer.Id', '=', 'card.CustomerId')
                     ->orderByDesc('card.Id')
+                    ->when($searchCard !== '', function ($query) use ($searchCard): void {
+                        $term = '%'.$searchCard.'%';
+                        $query->where(function ($query) use ($term): void {
+                            $query->where('customer.Name', 'like', $term)
+                                ->orWhere('card.CardNumber', 'like', $term)
+                                ->orWhere('customer.PhoneNumber', 'like', $term);
+                        });
+                    })
                     ->get([
                         'card.Id', 'card.CardNumber', 'customer.LoyaltyCardPoints as PointsBalance', 'card.Status',
                         'customer.Id as CustomerId', 'customer.Name as CustomerName', 'customer.Code as CustomerCode',
@@ -338,10 +349,12 @@ class LoyaltyCardModule extends Component
                 $join->on(DB::raw('CAST(card.CardNumber AS CHAR)'), '=', DB::raw('CAST(loyalty_transaction.LoyaltyCardNumber AS CHAR)'));
             })
             ->leftJoin(self::CUSTOMER_TABLE, 'customer.Id', '=', 'card.CustomerId')
+            ->join('Document as d', 'd.Id', '=', 'loyalty_transaction.DocumentNumber')
             ->select([
                 'loyalty_transaction.*',
                 'card.CardNumber as CardNumber',
                 'customer.Name as CustomerName',
+                'd.Number as DocumentNumber',
             ]);
     }
 }

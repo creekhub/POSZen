@@ -68,6 +68,8 @@
         }
 
         #soa-controls,
+        #soa-date-controls,
+        #saved-report-views,
         #account-customer,
         #soa-summary,
         #state-of-account .soa-action-column {

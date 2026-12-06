@@ -28,6 +28,22 @@
                     <button type="button" onclick="window.print()" class="self-end rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700">Print SOA</button>
                 </div>
             </div>
+            <form id="soa-date-controls" wire:submit="applyFilters" class="mt-4 flex flex-wrap items-end gap-3">
+                <div>
+                    <label for="soa-start-date" class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">From</label>
+                    <input id="soa-start-date" type="date" wire:model="startDate" class="rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-indigo-500">
+                    @error('startDate') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label for="soa-end-date" class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">To</label>
+                    <input id="soa-end-date" type="date" wire:model="endDate" class="rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-indigo-500">
+                    @error('endDate') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+                </div>
+                <button type="submit" class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700">Apply dates</button>
+                <button type="button" wire:click="resetFilters" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Reset</button>
+            </form>
+            @include('livewire.partials.saved-report-views')
+            <p id="soa-print-period" class="mt-3 text-sm text-slate-500">Date range: {{ $activeDateRange }}</p>
 
             <div id="soa-summary" class="mt-6 grid gap-4 md:grid-cols-3">
                 <div class="rounded-xl bg-slate-100 p-4">
@@ -87,7 +103,7 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="4" class="px-3 py-8 text-center text-slate-500">This customer has no unpaid sales.</td></tr>
+                            <tr><td colspan="4" class="px-3 py-8 text-center text-slate-500">No unpaid sales found for this customer and date range. Try another customer or widen the dates.</td></tr>
                         @endforelse
                     </tbody>
                     <tfoot class="border-t-2 border-slate-300">

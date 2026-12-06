@@ -323,6 +323,7 @@ class Customers extends Component
 
         $customers = DB::table('Customer as customer')
             ->leftJoinSub($outstandingBalances, 'balance_summary', 'balance_summary.CustomerId', '=', 'customer.Id')
+            ->leftjoin('LoyaltyCard as loyalty_card', 'loyalty_card.CustomerId', '=', 'customer.Id')
             ->where('customer.IsCustomer', 1)
             ->when($search !== '', function ($query) use ($search): void {
                 $term = '%'.$search.'%';
@@ -330,6 +331,7 @@ class Customers extends Component
                     $query->where('customer.Name', 'like', $term)
                         ->orWhere('customer.Code', 'like', $term)
                         ->orWhere('customer.Email', 'like', $term)
+                        ->orWhere('loyalty_card.CardNumber', 'like', $term)
                         ->orWhere('customer.PhoneNumber', 'like', $term);
                 });
             })

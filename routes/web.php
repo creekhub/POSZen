@@ -8,6 +8,8 @@ use App\Livewire\LoyaltyCardModule;
 use App\Livewire\PosScreen;
 use App\Livewire\Products;
 use App\Livewire\Report;
+use App\Livewire\ReportPurchases;
+use App\Livewire\ReportSalesVsExpenses;
 use App\Livewire\ReportStateOfAccount;
 use App\Livewire\ReportSalesTrend;
 use App\Livewire\ReportProductSales;
@@ -30,6 +32,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/products', Products::class)->name('products');
     Route::get('/contacts', Contacts::class)->name('contacts');
     Route::get('/reports', Report::class)->name('reports');
+    Route::get('/reports/purchases', ReportPurchases::class)->name('reports.purchases');
+    Route::get('/reports/sales-vs-expenses', ReportSalesVsExpenses::class)->name('reports.sales-vs-expenses');
     Route::get('/reports/sales-trend', ReportSalesTrend::class)->name('reports.sales-trend');
     Route::get('/reports/favorite-products', ReportFavoriteProducts::class)->name('reports.favorite-products');
     Route::get('/reports/favorite-products/product-options', ReportProductSalesProductOptionsController::class)->name('reports.favorite-products.product-options');

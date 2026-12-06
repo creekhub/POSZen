@@ -58,8 +58,10 @@
                         <label for="favorite-end-date" class="mb-2 block text-xs font-semibold uppercase tracking-wide text-slate-500">To</label>
                         <input id="favorite-end-date" type="date" wire:model.live="endDate" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-emerald-600">
                     </div>
+                    <button type="button" wire:click="resetFilters" class="self-end rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Reset</button>
                 </div>
             </div>
+            @include('livewire.partials.saved-report-views')
         </section>
 
         <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">

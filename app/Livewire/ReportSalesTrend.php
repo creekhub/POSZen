@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Livewire\Concerns\ManagesSavedReportViews;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
@@ -9,6 +10,8 @@ use Livewire\Component;
 
 class ReportSalesTrend extends Component
 {
+    use ManagesSavedReportViews;
+
     public string $chartPeriod = 'Daily';
 
     public string $chartStartDate = '';
@@ -20,9 +23,71 @@ class ReportSalesTrend extends Component
     public function mount(): void
     {
         $today = Carbon::today();
-        $this->chartStartDate = $today->toDateString();
-        $this->chartEndDate = $today->toDateString();
+        $requestedStart = request()->query('startDate');
+        $requestedEnd = request()->query('endDate');
+        $this->chartStartDate = is_string($requestedStart) && Carbon::hasFormat($requestedStart, 'Y-m-d') ? $requestedStart : $today->toDateString();
+        $this->chartEndDate = is_string($requestedEnd) && Carbon::hasFormat($requestedEnd, 'Y-m-d') ? $requestedEnd : $today->toDateString();
         $this->salesChartCache = $this->buildSalesChart();
+    }
+
+    public function resetFilters(): void
+    {
+        $this->chartPeriod = 'Daily';
+        $this->chartStartDate = Carbon::today()->toDateString();
+        $this->chartEndDate = Carbon::today()->toDateString();
+        $this->refreshSalesChart();
+    }
+
+    public function exportCsv()
+    {
+        $validated = $this->validate([
+            'chartPeriod' => ['required', 'in:Daily,Weekly,Monthly,Yearly'],
+            'chartStartDate' => ['required', 'date'],
+            'chartEndDate' => ['required', 'date', 'after_or_equal:chartStartDate'],
+        ]);
+        $chart = $this->buildSalesChart();
+        $fileName = 'sales-trend-'.$validated['chartStartDate'].'-'.$validated['chartEndDate'].'.csv';
+
+        return response()->streamDownload(function () use ($chart): void {
+            $output = fopen('php://output', 'w');
+            fputcsv($output, ['Date range', $chart['startDate'].' to '.$chart['endDate']]);
+            fputcsv($output, ['Period', $this->chartPeriod]);
+            fputcsv($output, ['Interval', 'Sales', 'Profit']);
+
+            foreach ($chart['labels'] as $index => $label) {
+                fputcsv($output, [$label, $chart['values'][$index], $chart['profitValues'][$index]]);
+            }
+
+            fclose($output);
+        }, $fileName, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    protected function savedReportKey(): string
+    {
+        return 'sales-trend';
+    }
+
+    protected function captureReportFilters(): array
+    {
+        return [
+            'chartPeriod' => $this->chartPeriod,
+            'chartStartDate' => $this->chartStartDate,
+            'chartEndDate' => $this->chartEndDate,
+        ];
+    }
+
+    protected function restoreReportFilters(array $filters): void
+    {
+        $this->chartPeriod = in_array($filters['chartPeriod'] ?? null, ['Daily', 'Weekly', 'Monthly', 'Yearly'], true)
+            ? $filters['chartPeriod']
+            : 'Daily';
+        $this->chartStartDate = is_string($filters['chartStartDate'] ?? null) && Carbon::hasFormat($filters['chartStartDate'], 'Y-m-d')
+            ? $filters['chartStartDate']
+            : Carbon::today()->toDateString();
+        $this->chartEndDate = is_string($filters['chartEndDate'] ?? null) && Carbon::hasFormat($filters['chartEndDate'], 'Y-m-d')
+            ? $filters['chartEndDate']
+            : $this->chartStartDate;
+        $this->refreshSalesChart();
     }
 
     public function updatedChartPeriod(string $period): void
@@ -65,6 +130,7 @@ class ReportSalesTrend extends Component
             'salesChart' => $salesChart,
             'salesAverage' => $salesChart['total'] / max(1, count($salesChart['values'])),
             'averageLabel' => $averageLabel,
+            'savedReportViews' => $this->savedReportViews(),
         ]);
     }
 

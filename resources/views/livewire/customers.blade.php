@@ -9,7 +9,7 @@
 
         <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
             <label for="customer-search" class="mb-2 block text-sm font-medium text-slate-600">Search customers</label>
-            <input id="customer-search" type="search" wire:model.live.debounce.250ms="search" placeholder="Name, code, email, or phone" class="mb-5 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-indigo-500 sm:max-w-lg">
+            <input id="customer-search" type="search" wire:model.live.debounce.250ms="search" placeholder="Name, code, email, loyalty card, or phone" class="mb-5 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-indigo-500 sm:max-w-lg">
 
             @if ($actionMessage)
                 <output class="mb-4 block rounded-lg bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">{{ $actionMessage }}</output>

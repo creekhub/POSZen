@@ -340,6 +340,18 @@ const initializeProductCategorySelect = () => {
 	$products.on('change', () => {
 		getWire(productSelect)?.$set('selectedProductIds', $products.val() || [], true);
 	});
+
+	Livewire.on('product-report-filters-restored', ({ categoryIds, products }) => {
+		if (categorySelect) {
+			$('#product-report-category').val(categoryIds || []).trigger('change.select2');
+		}
+
+		$products.empty();
+		(products || []).forEach((product) => {
+			$products.append(new Option(product.Name, product.Id, true, true));
+		});
+		$products.trigger('change.select2');
+	});
 };
 
 document.addEventListener('livewire:init', initializeProductCategorySelect, { once: true });
@@ -456,6 +468,70 @@ document.addEventListener('livewire:init', () => {
 			profitChart.data.datasets[0].data = profitValues;
 			salesChart.update();
 			profitChart.update();
+		});
+	}
+
+	const salesVsExpensesCanvas = document.getElementById('sales-vs-expenses-chart');
+	if (salesVsExpensesCanvas) {
+		const currency = new Intl.NumberFormat('en-PH', {
+			style: 'currency',
+			currency: 'PHP',
+			minimumFractionDigits: 2,
+			maximumFractionDigits: 2,
+		});
+		const compactCurrency = new Intl.NumberFormat('en-PH', {
+			style: 'currency',
+			currency: 'PHP',
+			maximumFractionDigits: 0,
+		});
+		const salesVsExpensesChart = new Chart(salesVsExpensesCanvas, {
+			type: 'bar',
+			data: {
+				labels: JSON.parse(salesVsExpensesCanvas.dataset.labels || '[]'),
+				datasets: [
+					{ label: 'Sales', data: JSON.parse(salesVsExpensesCanvas.dataset.sales || '[]'), backgroundColor: '#059669', borderRadius: 3, maxBarThickness: 28 },
+					{ label: 'Purchase expenses', data: JSON.parse(salesVsExpensesCanvas.dataset.expenses || '[]'), backgroundColor: '#e11d48', borderRadius: 3, maxBarThickness: 28 },
+				],
+			},
+			options: {
+				responsive: true,
+				maintainAspectRatio: false,
+				layout: { padding: { top: 16 } },
+				plugins: {
+					legend: { display: true, position: 'bottom' },
+					datalabels: {
+						display: (context) => context.chart.data.labels.length <= 14 && Number(context.dataset.data[context.dataIndex] || 0) !== 0,
+						anchor: 'end',
+						align: 'top',
+						color: () => isDarkTheme() ? '#d2dbd5' : '#475569',
+						font: { size: 9, weight: '600' },
+						formatter: (value) => compactCurrency.format(Number(value || 0)),
+						clamp: true,
+					},
+					tooltip: {
+						callbacks: {
+							label: (context) => `${context.dataset.label}: ${currency.format(Number(context.parsed.y || 0))}`,
+						},
+					},
+				},
+				scales: {
+					x: { grid: { display: false }, border: { display: false }, ticks: { maxRotation: 0, autoSkip: true } },
+					y: {
+						beginAtZero: true,
+						grid: { color: 'rgba(148, 163, 184, 0.18)' },
+						border: { display: false },
+						ticks: { callback: (value) => compactCurrency.format(Number(value)) },
+					},
+				},
+			},
+			plugins: [ChartDataLabels],
+		});
+
+		Livewire.on('sales-vs-expenses-updated', ({ labels, salesValues, expenseValues }) => {
+			salesVsExpensesChart.data.labels = labels;
+			salesVsExpensesChart.data.datasets[0].data = salesValues;
+			salesVsExpensesChart.data.datasets[1].data = expenseValues;
+			salesVsExpensesChart.update();
 		});
 	}
 

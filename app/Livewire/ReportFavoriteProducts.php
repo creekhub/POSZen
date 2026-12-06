@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Livewire\Concerns\ManagesSavedReportViews;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
@@ -9,6 +10,8 @@ use Livewire\Component;
 
 class ReportFavoriteProducts extends Component
 {
+    use ManagesSavedReportViews;
+
     private const PRODUCT_TABLE = 'Product as product';
 
     public array $selectedProductIds = [];
@@ -31,6 +34,35 @@ class ReportFavoriteProducts extends Component
 
     public function updatedEndDate(): void
     {
+        $this->refreshChart();
+    }
+
+    public function resetFilters(): void
+    {
+        $today = Carbon::today();
+        $this->startDate = $today->copy()->subDays(6)->toDateString();
+        $this->endDate = $today->toDateString();
+        $this->refreshChart();
+    }
+
+    protected function savedReportKey(): string
+    {
+        return 'favorite-products';
+    }
+
+    protected function captureReportFilters(): array
+    {
+        return ['startDate' => $this->startDate, 'endDate' => $this->endDate];
+    }
+
+    protected function restoreReportFilters(array $filters): void
+    {
+        $this->startDate = is_string($filters['startDate'] ?? null) && Carbon::hasFormat($filters['startDate'], 'Y-m-d')
+            ? $filters['startDate']
+            : Carbon::today()->subDays(6)->toDateString();
+        $this->endDate = is_string($filters['endDate'] ?? null) && Carbon::hasFormat($filters['endDate'], 'Y-m-d')
+            ? $filters['endDate']
+            : Carbon::today()->toDateString();
         $this->refreshChart();
     }
 
@@ -88,6 +120,7 @@ class ReportFavoriteProducts extends Component
         return view('livewire.report-favorite-products', [
             'favoriteProducts' => $favoriteProducts,
             'chart' => $chart,
+            'savedReportViews' => $this->savedReportViews(),
         ]);
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Livewire\Concerns\ManagesSavedReportViews;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
@@ -10,6 +11,8 @@ use Livewire\Component;
 
 class ReportProductSales extends Component
 {
+    use ManagesSavedReportViews;
+
     public array $productCategoryIds = [];
     public array $selectedProductIds = [];
     public string $productStartDate = '';
@@ -40,6 +43,66 @@ class ReportProductSales extends Component
         $this->selectedProductIds = [];
     }
 
+    public function resetFilters(): void
+    {
+        $today = Carbon::today();
+        $this->productCategoryIds = [];
+        $this->selectedProductIds = [];
+        $this->productStartDate = $today->copy()->subDays(6)->toDateString();
+        $this->productEndDate = $today->toDateString();
+        $this->resetValidation();
+        $this->searchProducts();
+        $this->dispatch('product-report-filters-restored', categoryIds: [], products: []);
+    }
+
+    protected function savedReportKey(): string
+    {
+        return 'product-sales';
+    }
+
+    protected function captureReportFilters(): array
+    {
+        return [
+            'productCategoryIds' => $this->productCategoryIds,
+            'selectedProductIds' => $this->selectedProductIds,
+            'productStartDate' => $this->productStartDate,
+            'productEndDate' => $this->productEndDate,
+        ];
+    }
+
+    protected function restoreReportFilters(array $filters): void
+    {
+        $categories = is_array($filters['productCategoryIds'] ?? null) ? $filters['productCategoryIds'] : [];
+        $this->productCategoryIds = in_array('all', $categories, true)
+            ? ['all']
+            : DB::table('ProductGroup')->whereIn('Id', array_filter($categories, 'is_numeric'))->pluck('Id')->map(fn ($id) => (string) $id)->all();
+        $productIds = is_array($filters['selectedProductIds'] ?? null) ? $filters['selectedProductIds'] : [];
+        $this->selectedProductIds = DB::table('Product')
+            ->whereIn('Id', array_filter($productIds, 'is_numeric'))
+            ->pluck('Id')
+            ->map(fn ($id) => (string) $id)
+            ->all();
+        $this->productStartDate = is_string($filters['productStartDate'] ?? null) && Carbon::hasFormat($filters['productStartDate'], 'Y-m-d')
+            ? $filters['productStartDate']
+            : Carbon::today()->subDays(6)->toDateString();
+        $this->productEndDate = is_string($filters['productEndDate'] ?? null) && Carbon::hasFormat($filters['productEndDate'], 'Y-m-d')
+            ? $filters['productEndDate']
+            : Carbon::today()->toDateString();
+
+        $this->searchProducts();
+        $selectedProductOptions = DB::table('Product')
+            ->whereIn('Id', $this->selectedProductIds)
+            ->orderBy('Name')
+            ->get(['Id', 'Name'])
+            ->map(fn ($product) => (array) $product)
+            ->all();
+        $this->dispatch(
+            'product-report-filters-restored',
+            categoryIds: $this->productCategoryIds,
+            products: $selectedProductOptions,
+        );
+    }
+
     #[Async]
     public function searchProducts(): void
     {
@@ -64,6 +127,45 @@ class ReportProductSales extends Component
         );
     }
 
+    public function exportCsv()
+    {
+        $this->searchProducts();
+        $startDate = $this->productReport['startDate'];
+        $endDate = $this->productReport['endDate'];
+        $categories = in_array('all', $this->productCategoryIds, true)
+            ? 'All categories'
+            : DB::table('ProductGroup')
+                ->whereIn('Id', array_filter($this->productCategoryIds, 'is_numeric'))
+                ->orderBy('Name')
+                ->pluck('Name')
+                ->join(', ');
+        $products = DB::table('Product')
+            ->whereIn('Id', array_filter($this->selectedProductIds, 'is_numeric'))
+            ->orderBy('Name')
+            ->pluck('Name')
+            ->join(', ');
+
+        return response()->streamDownload(function () use ($startDate, $endDate, $categories, $products): void {
+            $output = fopen('php://output', 'w');
+            fputcsv($output, ['Date range', $startDate.' to '.$endDate]);
+            fputcsv($output, ['Categories', $categories ?: 'None']);
+            fputcsv($output, ['Products', $products ?: (in_array('all', $this->productCategoryIds, true) || $this->productCategoryIds !== [] ? 'All products in selected categories' : 'None')]);
+            fputcsv($output, ['Product or category', 'Quantity', 'Sales', 'Profit', 'Discount']);
+
+            foreach ($this->productReport['products'] as $product) {
+                fputcsv($output, [
+                    $this->safeCsvValue((string) $product['product_name']),
+                    $product['total_quantity'],
+                    $product['total_amount'],
+                    $product['total_profit'],
+                    $product['total_discount'],
+                ]);
+            }
+
+            fclose($output);
+        }, 'product-sales-'.$startDate.'-'.$endDate.'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
     public function render(): View
     {
         $productCategories = DB::table('ProductGroup')->orderBy('Name')->get(['Id', 'Name']);
@@ -71,6 +173,7 @@ class ReportProductSales extends Component
         return view('livewire.report-product-sales', [
             'productReport' => $this->productReport,
             'productCategories' => $productCategories,
+            'savedReportViews' => $this->savedReportViews(),
         ]);
     }
 
@@ -219,5 +322,10 @@ class ReportProductSales extends Component
             ->unique()
             ->values()
             ->all();
+    }
+
+    private function safeCsvValue(string $value): string
+    {
+        return preg_match('/^[\s\x00-\x1F]*[=+\-@]/', $value) === 1 ? "'".$value : $value;
     }
 }

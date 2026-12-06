@@ -44,13 +44,29 @@
                     <span wire:loading.remove wire:target="searchProducts">Search</span>
                     <span wire:loading wire:target="searchProducts" role="status">Loading...</span>
                 </button>
+                <button type="button" wire:click="resetFilters" class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Reset</button>
             </div>
+            @include('livewire.partials.saved-report-views')
 
             @error('productStartDate') <p class="mt-2 text-sm text-rose-600">{{ $message }}</p> @enderror
             @error('productEndDate') <p class="mt-2 text-sm text-rose-600">{{ $message }}</p> @enderror
             @error('productCategoryIds') <p class="mt-2 text-sm text-rose-600">{{ $message }}</p> @enderror
             @error('productCategoryIds.*') <p class="mt-2 text-sm text-rose-600">{{ $message }}</p> @enderror
             @error('selectedProductIds.*') <p class="mt-2 text-sm text-rose-600">{{ $message }}</p> @enderror
+
+            @php
+                $activeCategoryNames = $productCategories
+                    ->whereIn('Id', array_map('intval', array_filter($productCategoryIds, 'is_numeric')))
+                    ->pluck('Name')
+                    ->join(', ');
+                $activeProductNames = collect($productReport['selectedProducts'])->pluck('Name')->join(', ');
+            @endphp
+            <p class="mt-4 text-sm text-slate-600" aria-live="polite">
+                <span class="font-semibold">Active filters:</span>
+                {{ \Carbon\Carbon::parse($productStartDate)->format('M j, Y') }} to {{ \Carbon\Carbon::parse($productEndDate)->format('M j, Y') }}
+                · Categories: {{ in_array('all', $productCategoryIds, true) ? 'All categories' : ($activeCategoryNames ?: 'None') }}
+                · Products: {{ $activeProductNames ?: 'None' }}
+            </p>
 
             <p wire:loading wire:target="searchProducts" role="status" aria-live="polite" class="mt-6 rounded-lg bg-indigo-50 px-4 py-3 text-sm font-medium text-indigo-800">
                 Updating Product details and Sales trend...

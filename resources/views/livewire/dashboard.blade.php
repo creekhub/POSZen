@@ -8,9 +8,54 @@
             </div>
         </header>
 
+        <section class="mb-5 flex flex-wrap items-end justify-between gap-4">
+            <form wire:submit="applyDashboardDateRange" class="flex flex-wrap items-end gap-3">
+                <div>
+                    <label for="dashboard-period" class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Date range</label>
+                    <select id="dashboard-period" wire:model.live="dashboardPeriod" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500">
+                        <option value="today">Today</option>
+                        <option value="yesterday">Yesterday</option>
+                        <option value="last_7_days">Last 7 days</option>
+                        <option value="this_month">This month</option>
+                        <option value="custom">Custom range</option>
+                    </select>
+                </div>
+                @if ($dashboardPeriod === 'custom')
+                    <div>
+                        <label for="dashboard-start-date" class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">From</label>
+                        <input id="dashboard-start-date" type="date" wire:model="dashboardStartDate" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500">
+                        @error('dashboardStartDate') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+                    </div>
+                    <div>
+                        <label for="dashboard-end-date" class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">To</label>
+                        <input id="dashboard-end-date" type="date" wire:model="dashboardEndDate" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500">
+                        @error('dashboardEndDate') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+                    </div>
+                    <button type="submit" class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700">Apply dates</button>
+                @endif
+                <p class="pb-2 text-sm text-slate-500">{{ $dashboardRangeLabel }}</p>
+            </form>
+
+            <details class="relative">
+                <summary class="flex cursor-pointer list-none items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                    <i class="fa-solid fa-sliders" aria-hidden="true"></i>Widgets
+                </summary>
+                <div class="absolute right-0 z-30 mt-2 w-72 rounded-xl border border-slate-200 bg-white p-3 shadow-xl">
+                    @foreach ($dashboardWidgetOrder as $index => $widgetKey)
+                        <div wire:key="dashboard-widget-setting-{{ $widgetKey }}" class="flex items-center gap-2 border-b border-slate-100 py-2 last:border-0">
+                            <input id="dashboard-widget-{{ $widgetKey }}" type="checkbox" @checked(! in_array($widgetKey, $hiddenDashboardWidgets, true)) wire:click="toggleDashboardWidget('{{ $widgetKey }}')" class="size-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-600">
+                            <label for="dashboard-widget-{{ $widgetKey }}" class="min-w-0 flex-1 text-sm text-slate-700">{{ $dashboardWidgetOptions[$widgetKey] }}</label>
+                            <button type="button" wire:click="moveDashboardWidget('{{ $widgetKey }}', -1)" @disabled($index === 0) aria-label="Move {{ $dashboardWidgetOptions[$widgetKey] }} up" class="inline-flex size-7 items-center justify-center rounded border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
+                            <button type="button" wire:click="moveDashboardWidget('{{ $widgetKey }}', 1)" @disabled($index === count($dashboardWidgetOrder) - 1) aria-label="Move {{ $dashboardWidgetOptions[$widgetKey] }} down" class="inline-flex size-7 items-center justify-center rounded border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>
+                        </div>
+                    @endforeach
+                </div>
+            </details>
+        </section>
+
         <section class="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
             @foreach ($stats as $stat)
-                <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+                <a href="{{ $stat['url'] }}" class="block rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600">
                     <div class="flex items-start justify-between gap-3">
                         <p class="text-sm text-slate-500">{{ $stat['label'] }}</p>
                         <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-xl {{ $stat['iconColor'] }}" aria-hidden="true">
@@ -21,8 +66,26 @@
                         <h2 class="text-3xl font-bold">{{ $stat['value'] }}</h2>
                         <span class="text-sm font-medium text-emerald-600">{{ $stat['trend'] }}</span>
                     </div>
-                </div>
+                </a>
             @endforeach
+            @if ($stats->isEmpty())
+                <p class="col-span-full rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">All dashboard widgets are hidden. Use Widgets to show the metrics you need.</p>
+            @endif
+        </section>
+
+        <section id="cash-on-hand" class="mt-5 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 class="text-base font-bold">Cash on hand breakdown</h2>
+                <span class="text-sm text-slate-500">{{ $dashboardRangeLabel }}</span>
+            </div>
+            <dl class="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
+                @foreach ($cashOnhandBreakdown as $label => $amount)
+                    <div class="flex items-center justify-between gap-3 border-b border-slate-100 py-2">
+                        <dt class="text-slate-600">{{ $label }}</dt>
+                        <dd class="px-4 font-semibold tabular-nums {{ $amount < 0 ? 'text-rose-700' : 'text-slate-900' }}">{{ $amount < 0 ? '-' : '' }}₱{{ number_format(abs($amount), 2) }}</dd>
+                    </div>
+                @endforeach
+            </dl>
         </section>
 
         @if ($showTaskReminder && $dueTasks->isNotEmpty())
@@ -53,7 +116,7 @@
         @endif
 
         <section class="mt-8 grid gap-6 md:grid-cols-2">
-            <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+            <div id="recent-transactions" class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
                 <h3 class="mb-4 text-xl font-bold">Recent Transactions</h3>
                 <div class="space-y-3">
                     @forelse ($recentTransactions as $transaction)
@@ -84,7 +147,7 @@
                 </div>
             </div>
 
-            <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+            <div id="latest-purchased" class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
                 <h3 class="mb-4 text-xl font-bold">Latest Purchased</h3>
                 <div class="space-y-3">
                     @forelse ($latestPurchases as $purchase)
@@ -118,7 +181,7 @@
         </section>
 
         <section class="mt-6 max-w-2xl">
-            <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+            <div id="starting-cash" class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
                 <h3 class="mb-4 text-xl font-bold">Starting Cash Entries</h3>
                 <div class="space-y-3">
                     @forelse ($startingCashEntries as $entry)
@@ -141,7 +204,7 @@
                 <section class="mt-8 rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
                     <header class="mb-5 flex flex-wrap items-center justify-between gap-4">
                         <div>
-                            <p class="text-sm uppercase tracking-[0.2em] text-slate-500">Task schedule</p>
+                            <p class="text-sm uppercase tracking-[0.2em] text-slate-500">Calendar</p>
                             <h2 class="mt-1 text-2xl font-bold">{{ $calendarMonthLabel }}</h2>
                         </div>
                         <div class="flex items-center gap-2">
@@ -164,12 +227,22 @@
                                     'bg-white' => $day['inMonth'],
                                     'bg-slate-50 text-slate-400' => ! $day['inMonth'],
                                 ])>
-                                    <button type="button" wire:click="openCalendarTaskForm('{{ $day['date'] }}')" title="Create task on {{ \Carbon\Carbon::parse($day['date'])->format('F j, Y') }}" @class([
-                                        'mb-1 flex size-7 items-center justify-center rounded-full text-xs font-semibold',
-                                        'bg-slate-900 text-white' => $day['isToday'],
-                                        'text-slate-700 hover:bg-slate-100' => ! $day['isToday'] && $day['inMonth'],
-                                        'text-slate-400 hover:bg-slate-100' => ! $day['inMonth'],
-                                    ])>{{ $day['day'] }}</button>
+                                    <div class="mb-1 flex items-center gap-1">
+                                        <button type="button" wire:click="openCalendarTaskForm('{{ $day['date'] }}')" title="Create task on {{ \Carbon\Carbon::parse($day['date'])->format('F j, Y') }}" @class([
+                                            'flex size-7 items-center justify-center rounded-full text-xs font-semibold',
+                                            'bg-slate-900 text-white' => $day['isToday'],
+                                            'text-slate-700 hover:bg-slate-100' => ! $day['isToday'] && $day['inMonth'],
+                                            'text-slate-400 hover:bg-slate-100' => ! $day['inMonth'],
+                                        ])>{{ $day['day'] }}</button>
+                                        @if ($day['purchases']->isNotEmpty())
+                                            @php
+                                                $purchaseDueTotal = $day['purchases']->sum(fn ($purchase) => abs((float) $purchase->Total));
+                                            @endphp
+                                            <span class="max-w-[calc(100%-2rem)] truncate rounded-full bg-blue-100 px-1.5 py-0.5 text-[9px] font-bold leading-tight text-blue-900 sm:text-[10px]" title="Total purchase amount due: ₱{{ number_format($purchaseDueTotal, 2) }}">
+                                                ₱{{ number_format($purchaseDueTotal, 2) }}
+                                            </span>
+                                        @endif
+                                    </div>
                                     <div class="space-y-1">
                                         @foreach ($day['holidays'] as $calendarHoliday)
                                             @php
@@ -200,6 +273,37 @@
                                                 <i class="fa-solid fa-list-check mt-0.5 shrink-0" aria-hidden="true"></i>
                                                 <span class="min-w-0">{{ $calendarTask->Title }}</span>
                                             </button>
+                                        @endforeach
+
+                                        <!-- Display Purchases -->
+                                        @foreach ($day['purchases'] as $calendarPurchase)
+                                            @php
+                                                $isFullyPaid = (int) $calendarPurchase->PaidStatus === 2
+                                                    && abs(abs((float) $calendarPurchase->paid_amount) - abs((float) $calendarPurchase->Total)) < 0.01;
+                                                $isCreditDue = ! $isFullyPaid && (int) ($calendarPurchase->has_credit_payment ?? 0) === 1;
+                                                $isOrder = ! $isFullyPaid && (int) ($calendarPurchase->payment_count ?? 0) === 0;
+                                            @endphp
+                                            <button type="button" wire:key="calendar-purchase-{{ $calendarPurchase->Id }}" wire:click="viewPurchase({{ $calendarPurchase->Id }})" @class([
+                                                'flex w-full items-start gap-1.5 wrap-break-word rounded px-1 py-1 text-left text-[10px] font-medium leading-tight sm:px-2 sm:text-xs',
+                                                'bg-blue-100 text-blue-900 hover:bg-blue-200' => $isFullyPaid,
+                                                'bg-amber-100 text-amber-900 hover:bg-amber-200' => $isCreditDue,
+                                                'bg-slate-100 text-slate-900 hover:bg-slate-200' => $isOrder,
+                                                'bg-red-100 text-red-900 hover:bg-red-200' => ! $isFullyPaid && ! $isCreditDue && ! $isOrder,
+                                            ])>
+                                                @if ($isFullyPaid)
+                                                    <i class="fa-solid fa-circle-check mt-0.5 shrink-0" aria-label="Fully paid"></i>
+                                                @elseif ($isCreditDue)
+                                                    <i class="fa-solid fa-clock mt-0.5 shrink-0" aria-label="Due"></i>
+                                                    <span class="shrink-0 font-bold">Due</span>
+                                                @elseif ($isOrder)
+                                                    <i class="fa-solid fa-clipboard-list mt-0.5 shrink-0" aria-label="Order"></i>
+                                                    <span class="shrink-0 font-bold">Order</span>
+                                                @else
+                                                    <i class="fa-solid fa-truck mt-0.5 shrink-0" aria-label="Purchase"></i>
+                                                @endif
+                                                <span class="min-w-0">{{ number_format(abs($calendarPurchase->Total), 2) }} ({{ $calendarPurchase->supplier_name ?? 'No supplier' }})</span>
+                                            </button>
+
                                         @endforeach
                                     </div>
                                 </div>
@@ -311,6 +415,65 @@
                     </dialog>
                 @endif
 
+                @if ($selectedPurchase)
+                    <dialog open data-task-modal wire:keydown.escape.window="closePurchaseDetails" class="fixed inset-0 z-50 m-0 flex h-full w-full max-w-none items-center justify-center overflow-y-auto border-0 bg-slate-950/60 p-4" aria-modal="true" aria-labelledby="purchase-details-title">
+                        <section class="my-auto max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-xl bg-white p-5 shadow-2xl">
+                            <header class="mb-5 flex items-start justify-between gap-4">
+                                <div>
+                                    <p class="text-sm font-semibold uppercase tracking-[0.15em] text-slate-500">Purchase details</p>
+                                    <h2 id="purchase-details-title" class="mt-1 text-xl font-bold">{{ $selectedPurchase->supplier_name ?? 'No supplier' }}</h2>
+                                    <p class="mt-1 text-sm text-slate-600">Document: <span class="font-semibold text-slate-800">{{ $selectedPurchase->Number }}</span></p>
+                                    <p class="mt-1 text-sm font-semibold text-slate-700">Total: ₱{{ number_format(abs((float) $selectedPurchase->Total), 2) }}</p>
+                                </div>
+                                <button type="button" wire:click="closePurchaseDetails" aria-label="Close purchase details" class="rounded-lg border border-slate-300 px-3 py-2 text-xl font-semibold leading-none text-slate-700 hover:bg-slate-50">&times;</button>
+                            </header>
+
+                            <div class="mb-5 rounded-lg border border-slate-200 bg-slate-50 p-4">
+                                <p class="text-xs font-semibold uppercase tracking-[0.15em] text-slate-500">Notes</p>
+                                @if (filled($selectedPurchase->Note))
+                                    <p class="mt-2 whitespace-pre-wrap text-sm text-slate-700">{{ $selectedPurchase->Note }}</p>
+                                @else
+                                    <p class="mt-2 text-sm text-slate-500">No notes recorded.</p>
+                                @endif
+
+                                @if (filled($selectedPurchase->InternalNote))
+                                    <p class="mt-3 text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Internal note</p>
+                                    <p class="mt-1 whitespace-pre-wrap text-sm text-slate-700">{{ $selectedPurchase->InternalNote }}</p>
+                                @endif
+                            </div>
+
+                            <div class="overflow-x-auto">
+                                <table class="w-full min-w-160 border-collapse text-left text-sm">
+                                    <thead>
+                                        <tr class="border-b border-slate-200 text-xs uppercase text-slate-500">
+                                            <th scope="col" class="px-3 py-3 font-semibold">Document Number</th>
+                                            <th scope="col" class="px-3 py-3 font-semibold">Item Name</th>
+                                            <th scope="col" class="px-3 py-3 text-right font-semibold">Price</th>
+                                            <th scope="col" class="px-3 py-3 text-right font-semibold">Quantity</th>
+                                            <th scope="col" class="px-3 py-3 text-right font-semibold">Total</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @forelse ($selectedPurchase->items as $item)
+                                            <tr class="border-b border-slate-100">
+                                                <td class="px-3 py-3 font-medium text-slate-700">{{ $selectedPurchase->Number }}</td>
+                                                <td class="px-3 py-3 text-slate-700">{{ $item->product_name }}</td>
+                                                <td class="px-3 py-3 text-right text-slate-700">₱{{ number_format((float) $item->Price, 2) }}</td>
+                                                <td class="px-3 py-3 text-right text-slate-700">{{ rtrim(rtrim(number_format((float) $item->Quantity, 2), '0'), '.') }}</td>
+                                                <td class="px-3 py-3 text-right font-medium text-slate-900">₱{{ number_format((float) $item->Total, 2) }}</td>
+                                            </tr>
+                                        @empty
+                                            <tr>
+                                                <td colspan="5" class="px-3 py-6 text-center text-slate-500">No product details available.</td>
+                                            </tr>
+                                        @endforelse
+                                    </tbody>
+                                </table>
+                            </div>
+                        </section>
+                    </dialog>
+                @endif
+
                 @if ($selectedTask)
                     <dialog open data-task-modal wire:keydown.escape.window="closeTaskDetails" class="fixed inset-0 z-50 m-0 flex h-full w-full max-w-none items-center justify-center overflow-y-auto border-0 bg-slate-950/60 p-4" aria-modal="true" aria-labelledby="task-details-title">
                         <section class="my-auto max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-5 shadow-2xl">
@@ -392,7 +555,7 @@
                                     </div>
                                 </dl>
                                 <div class="mt-6 flex flex-wrap gap-2">
-                                    @if ((int) $selectedTask->user_id === (int) auth()->id())
+                                    @if ((int) $selectedTask->user_id === (int) auth()->id() || auth()->user()->AccessLevel ===0)
                                         <button type="button" wire:click="startEditingTask({{ $selectedTask->Id }})" class="rounded-lg border border-indigo-300 px-4 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-50">Edit task</button>
                                     @endif
                                     <button type="button" wire:click="completeTask({{ $selectedTask->Id }})" class="rounded-lg border border-emerald-300 px-4 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-50">Mark complete</button>

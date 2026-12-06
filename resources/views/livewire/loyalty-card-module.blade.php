@@ -120,6 +120,8 @@
 
             <section class="mt-6 rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
                 <h2 class="text-lg font-bold">Cards</h2>
+                <label for="loyaltycard-search" class="mb-2 block text-sm font-medium text-slate-600">Search customers</label>
+                <input id="loyaltycard-search" type="search" wire:model.live.debounce.250ms="searchCard" placeholder="Name & Loyalty Card Number" class="mb-5 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-indigo-500 sm:max-w-lg">
                 <div class="mt-4 overflow-x-auto">
                     <table class="w-full min-w-180 text-left text-sm">
                         <thead class="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">

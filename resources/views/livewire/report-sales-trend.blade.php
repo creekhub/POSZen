@@ -36,8 +36,16 @@
                         <label for="sales-end-date" class="mb-2 block text-xs font-semibold uppercase tracking-wide text-slate-500">To</label>
                         <input id="sales-end-date" type="date" wire:model.live="chartEndDate" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-indigo-500">
                     </div>
+                    <button type="button" wire:click="resetFilters" class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Reset</button>
+                    <button type="button" wire:click="exportCsv" class="inline-flex items-center gap-2 rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"><i class="fa-solid fa-download" aria-hidden="true"></i>Export CSV</button>
                 </div>
             </div>
+            @include('livewire.partials.saved-report-views')
+            @php($hasChartData = collect($salesChart['values'])->contains(fn ($value) => (float) $value !== 0.0) || collect($salesChart['profitValues'])->contains(fn ($value) => (float) $value !== 0.0))
+            <p wire:loading role="status" class="mt-4 text-sm font-medium text-indigo-700">Updating chart for the selected period...</p>
+            @unless ($hasChartData)
+                <p role="status" class="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">No sales or profit data for this period. Try a wider date range.</p>
+            @endunless
 
             <div class="mt-8 overflow-x-auto pb-2">
                 <div class="relative h-64 min-w-160">

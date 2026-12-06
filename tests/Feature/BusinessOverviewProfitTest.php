@@ -39,6 +39,7 @@ class BusinessOverviewProfitTest extends TestCase
             $table->decimal('Total', 12, 2)->nullable();
             $table->decimal('PriceAfterDiscount', 12, 2)->nullable();
             $table->decimal('ProductCost', 12, 2)->nullable();
+            $table->decimal('Discount', 12, 2)->default(0);
         });
         Schema::create('Product', function (Blueprint $table): void {
             $table->increments('Id');

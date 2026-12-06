@@ -33,6 +33,8 @@
             <a href="{{ route('reports.favorite-products') }}" @if (request()->routeIs('reports.favorite-products')) aria-current="page" @endif class="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"><i class="fa-solid fa-star" aria-hidden="true"></i>Favorite Products</a>
             <a href="{{ route('reports.state-of-account') }}" @if (request()->routeIs('reports.state-of-account')) aria-current="page" @endif class="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"><i class="fa-solid fa-file-invoice-dollar" aria-hidden="true"></i>SOA</a>
             <a href="{{ route('reports.product-sales') }}" @if (request()->routeIs('reports.product-sales')) aria-current="page" @endif class="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"><i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i>Product Sales</a>
+            <a href="{{ route('reports.purchases') }}" @if (request()->routeIs('reports.purchases')) aria-current="page" @endif class="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"><i class="fa-solid fa-cart-shopping" aria-hidden="true"></i>Purchases</a>
+            <a href="{{ route('reports.sales-vs-expenses') }}" @if (request()->routeIs('reports.sales-vs-expenses')) aria-current="page" @endif class="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i>Sales vs Expenses</a>
         </div>
     </details>
     <details class="group relative">
